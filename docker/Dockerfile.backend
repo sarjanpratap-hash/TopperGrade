@@ -1,0 +1,108 @@
+# ─── Stage 1: Builder ────────────────────────────────────────────────────────
+# Install all Python deps (including heavy ML wheels) in a throw-away layer.
+# Only the compiled site-packages are copied to the final slim image.
+FROM python:3.12-slim AS builder
+
+# Prevent interactive prompts during apt installs
+ENV DEBIAN_FRONTEND=noninteractive \
+    # Keeps Python from buffering stdout/stderr (good for Docker logs)
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    # pip: no cache, no upgrade nag
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# ── System build dependencies ─────────────────────────────────────────────────
+# Required for:
+#   poppler-utils   → pdf2image (PDF → image conversion for OCR)
+#   tesseract-ocr   → pytesseract OCR fallback engine
+#   libglib2.0      → OpenCV headless
+#   default-jre     → language-tool-python (grammar checking)
+#   build-essential → compiling some Python C extensions
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-hin \
+    libglib2.0-0 \
+    libgl1 \
+    libgomp1 \
+    default-jre-headless \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Python deps ───────────────────────────────────────────────────────────────
+WORKDIR /build
+
+COPY backend/requirements.txt .
+
+# Install to a prefix directory so we can copy only this folder to the runner
+RUN pip install --prefix=/install -r requirements.txt
+
+
+# ─── Stage 2: Runtime ─────────────────────────────────────────────────────────
+# Lean image — no build tools, just the app + pre-installed packages.
+FROM python:3.12-slim AS runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    # Tell Python where to find the packages installed in Stage 1
+    PYTHONPATH="/app:/install/lib/python3.12/site-packages" \
+    # Worker process count (override via env in docker-compose / ECS task)
+    WORKERS=4 \
+    PORT=8000 \
+    # Sane log level default — override to DEBUG in dev
+    LOG_LEVEL=info
+
+# ── Minimal runtime system libs ───────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-hin \
+    libglib2.0-0 \
+    libgl1 \
+    libgomp1 \
+    default-jre-headless \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    # Create a non-root user for security
+    && groupadd --gid 1001 appgroup \
+    && useradd  --uid 1001 --gid appgroup --no-create-home appuser
+
+# ── Copy pre-built site-packages from builder ─────────────────────────────────
+COPY --from=builder /install /install
+
+# ── App code ──────────────────────────────────────────────────────────────────
+WORKDIR /app
+
+COPY backend/ ./backend/
+
+# Uploads directory — mapped to an EFS / EBS volume in production
+RUN mkdir -p /app/uploads && chown -R appuser:appgroup /app
+
+# ── Healthcheck ───────────────────────────────────────────────────────────────
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -fs http://localhost:${PORT}/health || exit 1
+
+# ── Drop root ─────────────────────────────────────────────────────────────────
+USER appuser
+
+EXPOSE ${PORT}
+
+# ── Entrypoint ────────────────────────────────────────────────────────────────
+# Gunicorn + Uvicorn worker class for true multi-process concurrency.
+# --preload: loads the app once before forking (saves memory, warms ML models).
+# --timeout 120: gives Celery-dispatched tasks extra breathing room.
+CMD exec gunicorn backend.main:app \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --workers ${WORKERS} \
+    --bind 0.0.0.0:${PORT} \
+    --timeout 120 \
+    --keep-alive 5 \
+    --max-requests 1000 \
+    --max-requests-jitter 100 \
+    --preload \
+    --access-logfile - \
+    --error-logfile - \
+    --log-level ${LOG_LEVEL}

@@ -1,0 +1,117 @@
+# ─── Web Framework ────────────────────────────────────────────────────────────
+fastapi==0.111.1
+uvicorn[standard]==0.30.1
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+sqlalchemy[asyncio]==2.0.30
+asyncpg==0.29.0
+alembic==1.13.1
+
+# ─── Data Validation ──────────────────────────────────────────────────────────
+pydantic[email]==2.7.4
+pydantic-settings==2.3.4
+email-validator==2.2.0
+
+# ─── Authentication & Security ────────────────────────────────────────────────
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.3
+python-multipart==0.0.9
+
+# ─── Google OAuth ─────────────────────────────────────────────────────────────
+google-auth==2.30.0
+httpx==0.27.0
+
+# ─── Utilities ────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+
+# ─── OCR — Image & PDF Processing ─────────────────────────────────────────────
+# Install poppler-utils on the system separately for pdf2image to work:
+#   Ubuntu/Debian : sudo apt-get install -y poppler-utils
+#   macOS         : brew install poppler
+#   Windows       : choco install poppler  (or download from conda-forge)
+Pillow==10.3.0
+numpy==1.26.4
+opencv-python-headless==4.9.0.80
+pdf2image==1.17.0
+
+# PaddleOCR (primary engine)
+# paddlepaddle must match your platform (CPU build shown here).
+# For GPU: replace paddlepaddle with paddlepaddle-gpu==2.6.1.post120
+paddlepaddle==3.1.1
+paddleocr==2.7.3
+
+# Tesseract OCR (fallback engine — Python binding only)
+# The Tesseract binary must also be installed on the system:
+#   Ubuntu/Debian : sudo apt-get install -y tesseract-ocr tesseract-ocr-hin
+#   macOS         : brew install tesseract tesseract-lang
+#   Windows       : https://github.com/UB-Mannheim/tesseract/wiki
+pytesseract==0.3.10
+
+# ─── AI Grading — NLP & ML ────────────────────────────────────────────────────
+# sentence-transformers pulls torch + transformers automatically.
+# For GPU inference set GRADING_USE_GPU=true and install the matching torch+cuda build.
+sentence-transformers==3.0.1
+scikit-learn==1.5.0
+nltk==3.8.1
+pyspellchecker==0.8.1
+
+# Grammar checking (requires Java 8+ on the system)
+#   Ubuntu/Debian : sudo apt-get install -y default-jre
+#   macOS         : brew install openjdk
+#   Windows       : https://adoptium.net/
+# Remove this line and set GRADING_GRAMMAR_ENABLED=false if Java is unavailable.
+language-tool-python==2.8.1
+
+# ─── Email — Delivery & Queue ─────────────────────────────────────────────────
+
+# Resend API (primary email provider — transactional email)
+resend==2.3.0
+
+# Async SMTP (fallback provider — works with Gmail, Mailgun, SendGrid SMTP, etc.)
+aiosmtplib==3.0.1
+
+# Celery (distributed task queue) with Redis transport
+celery[redis]==5.4.0
+
+# Redis Python client (also used as Celery result backend)
+redis==5.0.6
+
+# ─── Email — PDF Report Generation ───────────────────────────────────────────
+
+# ReportLab: pure-Python PDF generation — no system binaries required
+reportlab==4.2.2
+
+# ─── Email — Template Rendering ──────────────────────────────────────────────
+
+# Jinja2: HTML email template engine
+# NOTE: Jinja2 is already a FastAPI/Starlette transitive dependency;
+#       pinned here explicitly to ensure a compatible version is resolved.
+Jinja2==3.1.4
+
+# ─── Production — Gunicorn (multi-process ASGI server) ───────────────────────
+gunicorn==22.0.0
+
+# ─── Production — Monitoring & Observability ─────────────────────────────────
+prometheus-client==0.20.0
+sentry-sdk[fastapi]==2.7.1
+psutil==6.0.0
+
+# ─── Production — Razorpay Payment Gateway ───────────────────────────────────
+razorpay==1.4.2
+
+# ─── Export & Analytics ───────────────────────────────────────────────────────
+
+# Pandas: DataFrame building, CSV export, data manipulation
+pandas==2.2.2
+
+# NumPy: vectorised statistics (mean, std, percentiles, etc.)
+# numpy is also a transitive dep of pandas; pinned here for reproducibility.
+numpy==1.26.4
+
+# OpenPyXL: Excel (.xlsx) workbook creation + chart support
+openpyxl==3.1.4
+
+# python-dateutil: flexible date string parsing in analytics service
+python-dateutil==2.9.0
+psycopg2-binary==2.9.10

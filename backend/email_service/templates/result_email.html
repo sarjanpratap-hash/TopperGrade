@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>Your Exam Result – TopperGrade</title>
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <![endif]-->
+  <style>
+    /* ── Reset ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+    body { margin: 0 !important; padding: 0 !important; background-color: #f3f4f6; width: 100% !important; }
+
+    /* ── Typography ── */
+    body, .body-font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    /* ── Responsive ── */
+    @media only screen and (max-width: 600px) {
+      .email-container { width: 100% !important; max-width: 100% !important; }
+      .mobile-padding  { padding-left: 16px !important; padding-right: 16px !important; }
+      .score-grid td   { display: block !important; width: 100% !important; text-align: center !important; padding: 12px 0 !important; }
+    }
+  </style>
+</head>
+
+<body style="background-color:#f3f4f6; margin:0; padding:0;">
+<!-- ═══ Wrapper ═════════════════════════════════════════════════════════════ -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+       style="background-color:#f3f4f6;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+
+      <!-- ── Email shell ── -->
+      <table class="email-container" role="presentation" border="0" cellpadding="0" cellspacing="0"
+             width="600" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:16px;
+                                overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+
+        <!-- ════ HEADER ════════════════════════════════════════════════════ -->
+        <tr>
+          <td style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+                     padding:36px 40px 32px; text-align:center;">
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:26px; font-weight:800; color:#ffffff; letter-spacing:-0.5px; margin:0;">
+              TopperGrade
+            </p>
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:13px; color:rgba(255,255,255,0.75); margin:4px 0 0;">
+              AI-Powered Answer Sheet Grading
+            </p>
+          </td>
+        </tr>
+
+        <!-- ════ HERO — Grade badge ════════════════════════════════════════ -->
+        <tr>
+          <td style="background-color:#4f46e5; padding:0 40px 32px; text-align:center;">
+            <!-- Grade circle -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0"
+                   align="center" style="margin:0 auto;">
+              <tr>
+                <td style="background-color:#ffffff; border-radius:50%; width:88px; height:88px;
+                           text-align:center; vertical-align:middle;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:32px; font-weight:900; color:#4f46e5; margin:0;
+                             line-height:88px;">
+                    {{ grade }}
+                  </p>
+                </td>
+              </tr>
+            </table>
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:15px; color:rgba(255,255,255,0.90); margin:14px 0 0;">
+              Your result is ready!
+            </p>
+          </td>
+        </tr>
+
+        <!-- ════ BODY ═══════════════════════════════════════════════════════ -->
+        <tr>
+          <td class="mobile-padding" style="padding:36px 40px;">
+
+            <!-- Greeting -->
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:18px; font-weight:700; color:#111827; margin:0 0 4px;">
+              Hi {{ student_name }},
+            </p>
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:14px; color:#6b7280; margin:0 0 24px;">
+              Your result for <strong style="color:#374151;">{{ exam_name }}</strong>
+              {% if exam_date %} ({{ exam_date }}){% endif %} has been declared.
+            </p>
+
+            {% if exam_context %}
+            <!-- Context banner -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:24px;">
+              <tr>
+                <td style="background-color:#eff6ff; border-left:4px solid #4f46e5;
+                           border-radius:0 8px 8px 0; padding:12px 16px;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; color:#1d4ed8; margin:0;">
+                    {{ exam_context }}
+                  </p>
+                </td>
+              </tr>
+            </table>
+            {% endif %}
+
+            <!-- ── Student info block ─────────────────────────────────── -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:24px; border:1px solid #e5e7eb; border-radius:12px;
+                          overflow:hidden;">
+              {% if roll_number %}
+              <tr>
+                <td style="padding:10px 16px; background-color:#f9fafb; border-bottom:1px solid #e5e7eb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:12px; font-weight:600; color:#6b7280; width:40%;">
+                  Roll Number
+                </td>
+                <td style="padding:10px 16px; background-color:#f9fafb; border-bottom:1px solid #e5e7eb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:13px; color:#111827;">
+                  {{ roll_number }}
+                </td>
+              </tr>
+              {% endif %}
+              {% if class_name %}
+              <tr>
+                <td style="padding:10px 16px; background-color:#ffffff; border-bottom:1px solid #e5e7eb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:12px; font-weight:600; color:#6b7280;">
+                  Class
+                </td>
+                <td style="padding:10px 16px; background-color:#ffffff; border-bottom:1px solid #e5e7eb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:13px; color:#111827;">
+                  {{ class_name }}
+                </td>
+              </tr>
+              {% endif %}
+              {% if subject %}
+              <tr>
+                <td style="padding:10px 16px; background-color:#f9fafb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:12px; font-weight:600; color:#6b7280;">
+                  Subject
+                </td>
+                <td style="padding:10px 16px; background-color:#f9fafb;
+                           font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                           font-size:13px; color:#111827;">
+                  {{ subject }}
+                </td>
+              </tr>
+              {% endif %}
+            </table>
+
+            <!-- ── Score grid ──────────────────────────────────────────── -->
+            <table class="score-grid" role="presentation" border="0" cellpadding="0"
+                   cellspacing="8" width="100%" style="margin-bottom:28px;">
+              <tr>
+                <!-- Marks -->
+                <td style="background-color:#eff6ff; border-radius:12px; padding:16px 12px;
+                           text-align:center; width:33%;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase;
+                             letter-spacing:0.5px; margin:0 0 4px;">
+                    Marks
+                  </p>
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:22px; font-weight:800; color:#1e40af; margin:0;">
+                    {{ marks|int if marks == marks|int else marks }}
+                    <span style="font-size:13px; color:#6b7280;">/ {{ max_marks|int if max_marks == max_marks|int else max_marks }}</span>
+                  </p>
+                </td>
+                <!-- Percentage -->
+                <td style="background-color:#f0fdf4; border-radius:12px; padding:16px 12px;
+                           text-align:center; width:33%;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase;
+                             letter-spacing:0.5px; margin:0 0 4px;">
+                    Percentage
+                  </p>
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:22px; font-weight:800; color:#15803d; margin:0;">
+                    {{ "%.1f"|format(percentage) }}%
+                  </p>
+                </td>
+                <!-- Grade -->
+                <td style="background-color:#faf5ff; border-radius:12px; padding:16px 12px;
+                           text-align:center; width:34%;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase;
+                             letter-spacing:0.5px; margin:0 0 4px;">
+                    Grade
+                  </p>
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:22px; font-weight:800; color:#7c3aed; margin:0;">
+                    {{ grade }}
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+            <!-- ── AI Feedback section ──────────────────────────────────── -->
+            {% if strengths or weaknesses or suggestions %}
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:8px;">
+              <tr>
+                <td style="border-bottom:2px solid #e5e7eb; padding-bottom:12px; margin-bottom:20px;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:16px; font-weight:700; color:#111827; margin:0;">
+                    🤖 AI Feedback
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+            {% if strengths %}
+            <!-- Strengths -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:16px;">
+              <tr>
+                <td style="background-color:#f0fdf4; border-radius:12px; padding:16px;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; font-weight:700; color:#15803d; margin:0 0 10px;">
+                    ✅ Strengths
+                  </p>
+                  {% for item in strengths %}
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; color:#166534; margin:0 0 6px; padding-left:12px;">
+                    • {{ item }}
+                  </p>
+                  {% endfor %}
+                </td>
+              </tr>
+            </table>
+            {% endif %}
+
+            {% if weaknesses %}
+            <!-- Weaknesses -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:16px;">
+              <tr>
+                <td style="background-color:#fef2f2; border-radius:12px; padding:16px;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; font-weight:700; color:#dc2626; margin:0 0 10px;">
+                    ⚠️ Weaknesses
+                  </p>
+                  {% for item in weaknesses %}
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; color:#991b1b; margin:0 0 6px; padding-left:12px;">
+                    • {{ item }}
+                  </p>
+                  {% endfor %}
+                </td>
+              </tr>
+            </table>
+            {% endif %}
+
+            {% if suggestions %}
+            <!-- Suggestions -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:16px;">
+              <tr>
+                <td style="background-color:#eff6ff; border-radius:12px; padding:16px;">
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; font-weight:700; color:#1d4ed8; margin:0 0 10px;">
+                    💡 Suggestions to Improve
+                  </p>
+                  {% for item in suggestions %}
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:13px; color:#1e40af; margin:0 0 6px; padding-left:12px;">
+                    • {{ item }}
+                  </p>
+                  {% endfor %}
+                </td>
+              </tr>
+            </table>
+            {% endif %}
+
+            {% if teacher_comment %}
+            <!-- Teacher comment -->
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"
+                   style="margin-bottom:8px;">
+              <tr>
+                <td style="background-color:#faf5ff; border-left:4px solid #7c3aed;
+                           border-radius:0 12px 12px 0; padding:14px 18px;">
+                  <p style="font-family:Georgia,'Times New Roman',serif;
+                             font-size:14px; color:#5b21b6; font-style:italic; margin:0 0 6px;">
+                    "{{ teacher_comment }}"
+                  </p>
+                  {% if teacher_name %}
+                  <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                             font-size:12px; color:#7c3aed; font-weight:600; margin:0;">
+                    — {{ teacher_name }}
+                  </p>
+                  {% endif %}
+                </td>
+              </tr>
+            </table>
+            {% endif %}
+
+            {% endif %}{# end feedback section #}
+
+          </td>
+        </tr>
+
+        <!-- ════ DIVIDER ════════════════════════════════════════════════════ -->
+        <tr>
+          <td style="padding:0 40px;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+              <tr>
+                <td style="border-top:1px solid #e5e7eb; height:1px;"></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ════ CTA ════════════════════════════════════════════════════════ -->
+        <tr>
+          <td class="mobile-padding" style="padding:28px 40px; text-align:center;">
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:13px; color:#6b7280; margin:0 0 16px;">
+              View your full dashboard and download the detailed PDF report.
+            </p>
+            <a href="#"
+               style="display:inline-block; background-color:#4f46e5; color:#ffffff;
+                      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:14px; font-weight:700; text-decoration:none;
+                      padding:12px 28px; border-radius:10px; mso-padding-alt:0;">
+              <!--[if mso]><i style="letter-spacing:28px; mso-font-width:-100%; mso-text-raise:30pt;">&nbsp;</i><![endif]-->
+              View Full Results
+              <!--[if mso]><i style="letter-spacing:28px; mso-font-width:-100%;">&nbsp;</i><![endif]-->
+            </a>
+          </td>
+        </tr>
+
+        <!-- ════ FOOTER ════════════════════════════════════════════════════ -->
+        <tr>
+          <td style="background-color:#f9fafb; border-top:1px solid #e5e7eb;
+                     padding:20px 40px; text-align:center; border-radius:0 0 16px 16px;">
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:12px; color:#9ca3af; margin:0 0 4px;">
+              © {{ generated_at }} TopperGrade · AI-Powered Grading Platform
+            </p>
+            <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+                      font-size:11px; color:#d1d5db; margin:0;">
+              This email was sent automatically. Please do not reply to this email.
+            </p>
+          </td>
+        </tr>
+
+      </table>
+      <!-- ── end email shell ── -->
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>

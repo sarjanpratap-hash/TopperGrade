@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+  <title>Your Result — {{ exam_name }}</title>
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body  { background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #111827; }
+    img   { border: none; display: block; max-width: 100%; }
+    a     { color: #4f46e5; text-decoration: none; }
+
+    /* ── Wrapper ────────────────────────────────────────────────────────── */
+    .email-outer  { background: #f3f4f6; padding: 32px 16px; }
+    .email-card   { background: #ffffff; border-radius: 12px; max-width: 600px; margin: 0 auto; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .header       { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 36px 40px 32px; text-align: center; }
+    .header-logo  { font-size: 28px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px; }
+    .header-sub   { font-size: 13px; color: #c7d2fe; margin-top: 4px; }
+
+    /* ── Greeting ───────────────────────────────────────────────────────── */
+    .greeting     { padding: 32px 40px 0; }
+    .greeting h2  { font-size: 22px; font-weight: 700; color: #111827; }
+    .greeting p   { font-size: 15px; color: #4b5563; margin-top: 8px; line-height: 1.6; }
+
+    /* ── Score card ─────────────────────────────────────────────────────── */
+    .score-section { padding: 24px 40px; }
+    .score-title  { font-size: 13px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 16px; }
+    .score-grid   { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .score-box    { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px 12px; text-align: center; }
+    .score-value  { font-size: 26px; font-weight: 800; color: #4f46e5; line-height: 1; }
+    .score-label  { font-size: 11px; color: #9ca3af; margin-top: 4px; text-transform: uppercase; letter-spacing: .6px; }
+
+    /* Grade colour overrides */
+    .grade-aplus  { color: #059669; }
+    .grade-a      { color: #10b981; }
+    .grade-bplus  { color: #84cc16; }
+    .grade-b      { color: #ca8a04; }
+    .grade-c      { color: #f97316; }
+    .grade-d      { color: #ef4444; }
+    .grade-f      { color: #dc2626; }
+
+    /* ── Exam details table ─────────────────────────────────────────────── */
+    .details-section { padding: 0 40px 24px; }
+    .details-table   { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; }
+    .details-table th,
+    .details-table td { padding: 10px 14px; text-align: left; font-size: 14px; }
+    .details-table th { background: #eef2ff; color: #4f46e5; font-weight: 600; width: 40%; }
+    .details-table tr:nth-child(even) td { background: #f9fafb; }
+    .details-table tr:nth-child(odd)  td { background: #ffffff; }
+    .details-table td { color: #111827; }
+
+    /* ── Feedback section ───────────────────────────────────────────────── */
+    .feedback-section { background: #f9fafb; border-top: 1px solid #e5e7eb; padding: 24px 40px; }
+    .feedback-title   { font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 10px; }
+    .feedback-text    { font-size: 14px; color: #4b5563; line-height: 1.7; padding: 12px 16px; background: #ffffff; border-left: 4px solid #4f46e5; border-radius: 4px; }
+
+    /* ── Attachment notice ──────────────────────────────────────────────── */
+    .attachment-notice { padding: 16px 40px; display: flex; align-items: center; gap: 12px; background: #eff6ff; border-top: 1px solid #bfdbfe; }
+    .attach-icon  { font-size: 24px; flex-shrink: 0; }
+    .attach-text  { font-size: 13px; color: #1d4ed8; line-height: 1.5; }
+
+    /* ── CTA ────────────────────────────────────────────────────────────── */
+    .cta-section  { padding: 24px 40px; text-align: center; }
+    .cta-btn      { display: inline-block; background: #4f46e5; color: #ffffff; font-size: 15px; font-weight: 600; padding: 14px 32px; border-radius: 8px; text-decoration: none; letter-spacing: .2px; }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    .footer       { background: #111827; padding: 28px 40px; text-align: center; }
+    .footer p     { font-size: 12px; color: #9ca3af; line-height: 1.6; }
+    .footer a     { color: #818cf8; }
+    .footer-brand { font-size: 14px; font-weight: 700; color: #e5e7eb; margin-bottom: 8px; }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .header     { padding: 28px 20px 24px; }
+      .greeting, .score-section, .details-section, .cta-section { padding-left: 20px; padding-right: 20px; }
+      .feedback-section, .attachment-notice { padding-left: 20px; padding-right: 20px; }
+      .footer     { padding: 24px 20px; }
+      .score-grid { grid-template-columns: 1fr 1fr; }
+      .score-box:last-child { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+<div class="email-outer">
+  <div class="email-card">
+
+    <!-- ═══════════════════════════════════════ HEADER -->
+    <div class="header">
+      <div class="header-logo">TopperGrade</div>
+      <div class="header-sub">AI-Powered Answer Sheet Grading</div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ GREETING -->
+    <div class="greeting">
+      <h2>Hello, {{ student_name }}! 👋</h2>
+      <p>
+        Your result for <strong>{{ exam_name }}</strong> has been evaluated.
+        Here is your performance summary.
+      </p>
+    </div>
+
+    <!-- ═══════════════════════════════════════ SCORE CARD -->
+    <div class="score-section">
+      <div class="score-title">Your Score</div>
+      <div class="score-grid">
+
+        <div class="score-box">
+          <div class="score-value">{{ marks }}<span style="font-size:16px;color:#9ca3af">/{{ max_marks }}</span></div>
+          <div class="score-label">Marks</div>
+        </div>
+
+        <div class="score-box">
+          <div class="score-value">{{ "%.1f"|format(percentage) }}<span style="font-size:16px;color:#9ca3af">%</span></div>
+          <div class="score-label">Percentage</div>
+        </div>
+
+        <div class="score-box">
+          {% set grade_class = {
+            "A+": "grade-aplus",
+            "A":  "grade-a",
+            "B+": "grade-bplus",
+            "B":  "grade-b",
+            "C":  "grade-c",
+            "D":  "grade-d",
+            "F":  "grade-f"
+          }.get(grade, "grade-b") %}
+          <div class="score-value {{ grade_class }}">{{ grade }}</div>
+          <div class="score-label">Grade</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ EXAM DETAILS -->
+    <div class="details-section">
+      <table class="details-table">
+        <tbody>
+          {% if subject %}
+          <tr>
+            <th>Subject</th>
+            <td>{{ subject }}</td>
+          </tr>
+          {% endif %}
+          {% if class_name %}
+          <tr>
+            <th>Class</th>
+            <td>{{ class_name }}</td>
+          </tr>
+          {% endif %}
+          {% if roll_number %}
+          <tr>
+            <th>Roll Number</th>
+            <td>{{ roll_number }}</td>
+          </tr>
+          {% endif %}
+          {% if exam_date %}
+          <tr>
+            <th>Exam Date</th>
+            <td>{{ exam_date }}</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <th>Status</th>
+            <td>
+              {% if percentage >= 33 %}
+              <span style="color:#059669;font-weight:700;">✓ Passed</span>
+              {% else %}
+              <span style="color:#dc2626;font-weight:700;">✗ Failed</span>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ═══════════════════════════════════════ FEEDBACK -->
+    {% if teacher_comment or feedback_text %}
+    <div class="feedback-section">
+      <div class="feedback-title">💬 Teacher's Feedback</div>
+      <div class="feedback-text">
+        {{ teacher_comment or feedback_text }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ═══════════════════════════════════════ FEEDBACK LISTS -->
+    {% if strengths or weaknesses or suggestions %}
+    <div style="padding: 0 40px 24px;">
+
+      {% if strengths %}
+      <div style="margin-bottom: 16px;">
+        <div style="font-size:13px;font-weight:600;color:#059669;margin-bottom:6px;">✅ Strengths</div>
+        <ul style="padding-left:18px;margin:0;">
+          {% for item in strengths %}
+          <li style="font-size:14px;color:#374151;line-height:1.7;">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if weaknesses %}
+      <div style="margin-bottom: 16px;">
+        <div style="font-size:13px;font-weight:600;color:#dc2626;margin-bottom:6px;">⚠️ Areas to Improve</div>
+        <ul style="padding-left:18px;margin:0;">
+          {% for item in weaknesses %}
+          <li style="font-size:14px;color:#374151;line-height:1.7;">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if suggestions %}
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#4f46e5;margin-bottom:6px;">💡 Suggestions</div>
+        <ul style="padding-left:18px;margin:0;">
+          {% for item in suggestions %}
+          <li style="font-size:14px;color:#374151;line-height:1.7;">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+    </div>
+    {% endif %}
+
+    <!-- ═══════════════════════════════════════ ATTACHMENT NOTICE -->
+    {% if attach_pdf %}
+    <div class="attachment-notice">
+      <span class="attach-icon">📎</span>
+      <span class="attach-text">
+        Your detailed PDF result report is attached to this email.
+        Open it for a complete breakdown of your performance.
+      </span>
+    </div>
+    {% endif %}
+
+    <!-- ═══════════════════════════════════════ FOOTER -->
+    <div class="footer">
+      <div class="footer-brand">TopperGrade</div>
+      <p>
+        This email was sent by TopperGrade on behalf of
+        {% if teacher_name %}<strong style="color:#e5e7eb;">{{ teacher_name }}</strong>{% else %}your teacher{% endif %}.
+        <br />
+        If you have questions about your result, please contact your teacher directly.
+      </p>
+      <p style="margin-top: 12px;">
+        &copy; {{ current_year }} TopperGrade &nbsp;·&nbsp;
+        <a href="#">Privacy Policy</a> &nbsp;·&nbsp;
+        <a href="#">Unsubscribe</a>
+      </p>
+    </div>
+
+  </div><!-- /email-card -->
+</div><!-- /email-outer -->
+</body>
+</html>

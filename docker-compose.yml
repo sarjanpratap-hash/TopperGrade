@@ -1,0 +1,311 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  TopperGrade — Production Docker Compose
+#
+#  Services
+#  ─────────
+#  nginx        — Reverse proxy / SSL termination / rate-limit / static files
+#  frontend     — Next.js 14 standalone server
+#  backend      — FastAPI + Gunicorn/UvicornWorker (scales via replicas)
+#  celery       — Celery worker (OCR, AI grading, email queues)
+#  celery-beat  — Celery periodic task scheduler
+#  redis        — Celery broker + result backend + application cache
+#  postgres     — PostgreSQL 16 (replace with AWS RDS in production)
+#  flower       — Celery monitoring UI  (disable in prod or add auth)
+#
+#  Usage
+#  ─────
+#  Development:  docker compose up --build
+#  Production:   docker compose -f docker-compose.yml up -d --scale backend=4
+#
+#  Environment
+#  ───────────
+#  Copy .eve.example → .env and fill in all values before running.
+# ──────────────────────────────────────────────────────────────────────────────
+
+x-backend-env: &backend-env
+  DATABASE_URL:         ${DATABASE_URL}
+  SECRET_KEY:           ${SECRET_KEY}
+  ALGORITHM:            ${ALGORITHM:-HS256}
+  ACCESS_TOKEN_EXPIRE_MINUTES:  ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+  REFRESH_TOKEN_EXPIRE_DAYS:    ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+  ALLOWED_ORIGINS:      ${ALLOWED_ORIGINS:-https://toppergrade.com}
+  GOOGLE_CLIENT_ID:     ${GOOGLE_CLIENT_ID}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+  REDIS_URL:            redis://redis:6379/0
+  RESEND_API_KEY:       ${RESEND_API_KEY}
+  SMTP_HOST:            ${SMTP_HOST}
+  SMTP_PORT:            ${SMTP_PORT:-587}
+  SMTP_USER:            ${SMTP_USER}
+  SMTP_PASSWORD:        ${SMTP_PASSWORD}
+  AWS_ACCESS_KEY_ID:    ${AWS_ACCESS_KEY_ID}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+  AWS_REGION:           ${AWS_REGION:-ap-south-1}
+  S3_BUCKET_NAME:       ${S3_BUCKET_NAME}
+  CLOUDFRONT_DOMAIN:    ${CLOUDFRONT_DOMAIN}
+  RAZORPAY_KEY_ID:      ${RAZORPAY_KEY_ID}
+  RAZORPAY_KEY_SECRET:  ${RAZORPAY_KEY_SECRET}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+  SENTRY_DSN:           ${SENTRY_DSN}
+  LOG_LEVEL:            ${LOG_LEVEL:-info}
+  ENVIRONMENT:          ${ENVIRONMENT:-production}
+
+services:
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  # In production: remove this service and point DATABASE_URL → AWS RDS endpoint.
+  postgres:
+    image: postgres:16-alpine
+    container_name: tg_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-toppergrade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       ${POSTGRES_DB:-toppergrade}
+      # Performance tuning for 100K users
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "5432:5432"   # Remove in production; access only via internal network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-toppergrade} -d ${POSTGRES_DB:-toppergrade}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    command: >
+      postgres
+        -c max_connections=200
+        -c shared_buffers=256MB
+        -c effective_cache_size=768MB
+        -c maintenance_work_mem=64MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=16MB
+        -c default_statistics_target=100
+        -c random_page_cost=1.1
+        -c effective_io_concurrency=200
+        -c work_mem=4MB
+        -c min_wal_size=1GB
+        -c max_wal_size=4GB
+    networks:
+      - tg_net
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: tg_redis
+    restart: unless-stopped
+    command: >
+      redis-server
+        --requirepass ${REDIS_PASSWORD}
+        --maxmemory 512mb
+        --maxmemory-policy allkeys-lru
+        --save 60 1000
+        --loglevel warning
+        --tcp-keepalive 60
+        --timeout 300
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tg_net
+
+  # ── Backend API ──────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      target: runtime
+    image: toppergrade/backend:${IMAGE_TAG:-latest}
+    container_name: tg_backend
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      WORKERS: ${BACKEND_WORKERS:-4}
+      PORT:    8000
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      replicas: ${BACKEND_REPLICAS:-2}
+      resources:
+        limits:
+          cpus:   "2"
+          memory: 2G
+        reservations:
+          cpus:   "0.5"
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay:     5s
+        max_attempts: 3
+    networks:
+      - tg_net
+
+  # ── Celery Worker ────────────────────────────────────────────────────────────
+  celery:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      target: runtime
+    image: toppergrade/backend:${IMAGE_TAG:-latest}
+    container_name: tg_celery
+    restart: unless-stopped
+    command: >
+      celery -A backend.workers.email_worker.celery_app worker
+        --loglevel=${LOG_LEVEL:-info}
+        --concurrency=${CELERY_CONCURRENCY:-4}
+        --queues=ocr,grading,email,default
+        --max-tasks-per-child=100
+        --time-limit=300
+        --soft-time-limit=240
+        --prefetch-multiplier=1
+    environment:
+      <<: *backend-env
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus:   "4"
+          memory: 4G
+    networks:
+      - tg_net
+
+  # ── Celery Beat (Scheduler) ──────────────────────────────────────────────────
+  celery-beat:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      target: runtime
+    image: toppergrade/backend:${IMAGE_TAG:-latest}
+    container_name: tg_celery_beat
+    restart: unless-stopped
+    command: >
+      celery -A backend.workers.email_worker.celery_app beat
+        --loglevel=${LOG_LEVEL:-info}
+        --scheduler celery.beat:PersistentScheduler
+        --schedule=/tmp/celerybeat-schedule
+    environment:
+      <<: *backend-env
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - tg_net
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      target: runtime
+      args:
+        NEXT_PUBLIC_API_URL:        ${NEXT_PUBLIC_API_URL:-https://api.toppergrade.com}
+        NEXT_PUBLIC_APP_URL:        ${NEXT_PUBLIC_APP_URL:-https://toppergrade.com}
+        NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+    image: toppergrade/frontend:${IMAGE_TAG:-latest}
+    container_name: tg_frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus:   "1"
+          memory: 512M
+    networks:
+      - tg_net
+
+  # ── Nginx ────────────────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: tg_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro          # Mount SSL certs (Let's Encrypt / ACM)
+      - nginx_logs:/var/log/nginx
+      - uploads_data:/app/uploads:ro           # Serve uploaded files directly
+    depends_on:
+      - frontend
+      - backend
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - tg_net
+
+  # ── Flower (Celery UI) ───────────────────────────────────────────────────────
+  # WARNING: Protect with auth in production or remove this service.
+  flower:
+    image: mher/flower:2.0
+    container_name: tg_flower
+    restart: unless-stopped
+    command: >
+      celery flower
+        --broker=redis://:${REDIS_PASSWORD}@redis:6379/0
+        --port=5555
+        --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD}
+        --url_prefix=flower
+    environment:
+      CELERY_BROKER_URL:  redis://:${REDIS_PASSWORD}@redis:6379/0
+      FLOWER_BASIC_AUTH:  ${FLOWER_USER:-admin}:${FLOWER_PASSWORD}
+    ports:
+      - "5555:5555"   # Only expose on internal network in production
+    depends_on:
+      - redis
+    networks:
+      - tg_net
+
+# ── Volumes ──────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  uploads_data:
+    driver: local
+    # In production: replace with an AWS EFS (NFS) mount for shared storage
+    # across multiple backend replicas.
+  nginx_logs:
+    driver: local
+
+# ── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  tg_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

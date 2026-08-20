@@ -1,0 +1,88 @@
+# ─── Secrets (NEVER commit) ───────────────────────────────────────────────────
+.env
+.env.local
+.env.production
+.env.staging
+.env.*.local
+*.pem
+*.key
+*.crt
+nginx/ssl/
+
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+.hypothesis/
+
+# ─── Node / Next.js ───────────────────────────────────────────────────────────
+node_modules/
+.next/
+.cache/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Uploads ──────────────────────────────────────────────────────────────────
+uploads/
+*.pdf
+*.xlsx
+*.csv
+
+# ─── Alembic ──────────────────────────────────────────────────────────────────
+backend/alembic/versions/*.py
+!backend/alembic/versions/001_initial_schema.py
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+*.db
+*.sqlite3
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+*.log
+logs/
+/var/log/
+
+# ─── Docker volumes ───────────────────────────────────────────────────────────
+docker/postgres/data/
+nginx/webroot/
+
+# ─── IDE / Editor / OS ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
+*.swn
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+*Zone.Identifier*
+
+# ─── npm cache ────────────────────────────────────────────────────────────────
+npm-cache/
+frontend/.npm-cache/
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig
+celerybeat-schedule
+celerybeat.pid

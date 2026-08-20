@@ -1,0 +1,80 @@
+# ─── Stage 1: Dependencies ───────────────────────────────────────────────────
+# Install node_modules in a dedicated layer for better layer caching.
+# Re-runs only when package.json / lock file changes.
+FROM node:20-alpine AS deps
+
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /app
+
+# Copy manifests first (exploit Docker layer cache)
+COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* frontend/pnpm-lock.yaml* ./
+
+# Install with whichever package manager is present
+RUN \
+  if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; \
+  elif [ -f yarn.lock ];        then yarn install --frozen-lockfile; \
+  elif [ -f pnpm-lock.yaml ];   then corepack enable pnpm && pnpm install --frozen-lockfile; \
+  else npm install; \
+  fi
+
+
+# ─── Stage 2: Builder ────────────────────────────────────────────────────────
+# Compile the Next.js app with standalone output mode.
+# The standalone output bundles only the files needed to run the server,
+# keeping the final image lean (~100 MB vs ~600 MB with full node_modules).
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy installed deps from Stage 1
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy the entire frontend source
+COPY frontend/ ./
+
+# Build-time env vars (injected as NEXT_PUBLIC_* in .env.production or CI)
+# These are baked into the JS bundle at build time — do NOT put secrets here.
+ARG NEXT_PUBLIC_API_URL=https://api.toppergrade.com
+ARG NEXT_PUBLIC_APP_URL=https://toppergrade.com
+ARG NEXT_PUBLIC_RAZORPAY_KEY_ID
+
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
+    NEXT_PUBLIC_RAZORPAY_KEY_ID=${NEXT_PUBLIC_RAZORPAY_KEY_ID} \
+    # Produce a standalone build (next.config.js must set output: 'standalone')
+    NEXT_TELEMETRY_DISABLED=1
+
+RUN npm run build
+
+
+# ─── Stage 3: Runtime ────────────────────────────────────────────────────────
+# Minimal Alpine image running only the compiled Next.js standalone server.
+FROM node:20-alpine AS runtime
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+RUN apk add --no-cache curl \
+    # Non-root user
+    && addgroup --system --gid 1001 nodejs \
+    && adduser  --system --uid  1001 nextjs
+
+WORKDIR /app
+
+# Copy only the standalone server output
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static    ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public          ./public
+
+# ── Healthcheck ───────────────────────────────────────────────────────────────
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -fs http://localhost:${PORT}/api/health || exit 1
+
+USER nextjs
+
+EXPOSE ${PORT}
+
+CMD ["node", "server.js"]
