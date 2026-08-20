@@ -4,7 +4,7 @@
 
 TopperGrade helps teachers upload answer sheets, extract handwritten answers with OCR, grade with AI against rubrics, generate original question papers from a syllabus, and share results — all from one platform.
 
-**Author:** [Sarjan Pratap](mailto:sarjanpratap@gmail.com)
+**Author:** [Sarjan Pratap,Sandeep tiwari](mailto:sarjanpratap@gmail.com)
 
 ---
 
